@@ -1,0 +1,80 @@
+@model List<User>
+@{ ViewData["Title"] = "Користувачі"; }
+<h3>Користувачі</h3>
+
+<form asp-action="UserCreate" method="post" class="card p-3 mb-4 role-form">
+    <h6>Новий обліковий запис персоналу</h6>
+    <div class="row g-2 align-items-end">
+        <div class="col-md-2"><label class="form-label">Логін</label><input name="Login" class="form-control" required minlength="3" /></div>
+        <div class="col-md-2"><label class="form-label">Пароль</label><input name="Password" class="form-control" required minlength="6" /></div>
+        <div class="col-md-2"><label class="form-label">Роль</label>
+            <select name="Role" class="form-select role-select">
+                <option value="@Roles.Registrar">Реєстратор</option>
+                <option value="@Roles.Doctor">Лікар</option>
+                <option value="@Roles.Admin">Адміністратор</option>
+            </select></div>
+        <div class="col-md-3 for-registrar"><label class="form-label">Лікарня</label>
+            <select name="HospitalId" class="form-select"><option value="">—</option>
+                @foreach (Hospital h in ViewBag.Hospitals) { <option value="@h.Id">@h.Name</option> }
+            </select></div>
+        <div class="col-md-3 for-doctor"><label class="form-label">Лікар</label>
+            <select name="DoctorId" class="form-select"><option value="">—</option>
+                @foreach (Doctor d in ViewBag.DoctorList) { <option value="@d.Id">@d.FullName</option> }
+            </select></div>
+        <div class="col-md-2 d-grid"><button class="btn btn-primary">Створити</button></div>
+    </div>
+    <div class="small text-muted mt-2">Пацієнти реєструються самостійно на сайті. Для реєстратора оберіть лікарню, для лікаря – запис лікаря.</div>
+</form>
+
+<table class="table table-sm table-hover bg-white">
+    <thead><tr><th>Логін</th><th>Роль</th><th>Прив'язка</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var u in Model)
+    {
+        <tr>
+            <td>@u.Login</td>
+            <td>@Roles.Name(u.Role)</td>
+            <td class="small">@(u.Patient?.FullName ?? u.Doctor?.FullName ?? u.Hospital?.Name ?? "—")</td>
+            <td>
+                <form asp-action="ResetPassword" asp-route-id="@u.Id" method="post" class="d-inline" onsubmit="return confirm('Встановити тимчасовий пароль?');">
+                    <button class="btn btn-sm btn-outline-warning"><i class="bi bi-key"></i> Тимчасовий пароль</button></form>
+                @if (u.Role != Roles.Patient && u.Login != User.Identity?.Name)
+                {
+                    <details class="d-inline-block align-top ms-1">
+                        <summary class="btn btn-sm btn-outline-primary"><i class="bi bi-person-gear"></i> Змінити роль</summary>
+                        <form asp-action="UserChangeRole" asp-route-id="@u.Id" method="post" class="card p-2 mt-1 role-form" style="min-width:300px">
+                            <select name="role" class="form-select form-select-sm mb-1 role-select">
+                                <option value="@Roles.Registrar" selected="@(u.Role == Roles.Registrar)">Реєстратор</option>
+                                <option value="@Roles.Doctor" selected="@(u.Role == Roles.Doctor)">Лікар</option>
+                                <option value="@Roles.Admin" selected="@(u.Role == Roles.Admin)">Адміністратор</option>
+                            </select>
+                            <select name="hospitalId" class="form-select form-select-sm mb-1 for-registrar"><option value="">Оберіть лікарню…</option>
+                                @foreach (Hospital h in ViewBag.Hospitals) { <option value="@h.Id" selected="@(h.Id == u.HospitalId)">@h.Name</option> }
+                            </select>
+                            <select name="doctorId" class="form-select form-select-sm mb-1 for-doctor"><option value="">Оберіть лікаря…</option>
+                                @foreach (Doctor d in ViewBag.DoctorList) { <option value="@d.Id" selected="@(d.Id == u.DoctorId)">@d.FullName</option> }
+                            </select>
+                            <button class="btn btn-sm btn-primary">Зберегти роль</button>
+                        </form>
+                    </details>
+                }
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+@section Scripts {
+    <script>
+        // Показуємо лише потрібне поле: лікарня – для реєстратора, лікар – для ролі лікаря
+        function updateRoleForm(form) {
+            const role = form.querySelector('.role-select').value;
+            form.querySelectorAll('.for-registrar').forEach(e => e.style.display = role === 'Registrar' ? '' : 'none');
+            form.querySelectorAll('.for-doctor').forEach(e => e.style.display = role === 'Doctor' ? '' : 'none');
+        }
+        document.querySelectorAll('.role-form').forEach(form => {
+            updateRoleForm(form);
+            form.querySelector('.role-select').addEventListener('change', () => updateRoleForm(form));
+        });
+    </script>
+}

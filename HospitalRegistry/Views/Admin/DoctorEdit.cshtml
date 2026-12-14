@@ -1,0 +1,34 @@
+@model Doctor
+@{ ViewData["Title"] = Model.Id == 0 ? "Новий лікар" : "Редагування лікаря"; }
+<div class="col-md-7">
+    <div class="card p-4">
+        <h4>@ViewData["Title"]</h4>
+        <form asp-action="DoctorEdit" method="post">
+            <input type="hidden" asp-for="Id" />
+            <div class="mb-2"><label asp-for="FullName" class="form-label"></label><input asp-for="FullName" class="form-control" /><span asp-validation-for="FullName" class="text-danger small"></span></div>
+            <div class="row">
+                <div class="col-md-6 mb-2"><label asp-for="DepartmentId" class="form-label"></label>
+                    <select asp-for="DepartmentId" class="form-select">
+                        @foreach (Department d in ViewBag.Departments) { <option value="@d.Id">@d.Hospital?.Name – @d.Name</option> }
+                    </select></div>
+                <div class="col-md-6 mb-2"><label asp-for="SpecialtyId" class="form-label"></label>
+                    <select asp-for="SpecialtyId" class="form-select">
+                        @foreach (Specialty s in ViewBag.Specialties) { <option value="@s.Id">@s.Name</option> }
+                    </select></div>
+            </div>
+            <div class="row">
+                <div class="col-md-3 mb-2"><label asp-for="Room" class="form-label"></label><input asp-for="Room" class="form-control" /></div>
+                <div class="col-md-3 mb-2"><label asp-for="WorkStart" class="form-label"></label><input asp-for="WorkStart" type="time" asp-format="{0:hh\:mm}" class="form-control" /></div>
+                <div class="col-md-3 mb-2"><label asp-for="WorkEnd" class="form-label"></label><input asp-for="WorkEnd" type="time" asp-format="{0:hh\:mm}" class="form-control" />
+                    <span asp-validation-for="WorkEnd" class="text-danger small"></span></div>
+                <div class="col-md-3 mb-2"><label asp-for="SlotMinutes" class="form-label"></label><input asp-for="SlotMinutes" type="number" min="10" max="60" step="5" class="form-control" />
+                    <span asp-validation-for="SlotMinutes" class="text-danger small"></span></div>
+            </div>
+            @if (Model.Id != 0)
+            {
+                <p class="small text-muted">Якщо змінити графік, майбутні записи, що не вписуються в новий графік, отримають статус «Потребує перенесення».</p>
+            }
+            <button class="btn btn-primary">Зберегти</button> <a asp-action="Doctors" class="btn btn-link">Назад</a>
+        </form>
+    </div>
+</div>

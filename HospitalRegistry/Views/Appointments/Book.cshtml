@@ -1,0 +1,94 @@
+@model BookVm
+@inject ScheduleService Schedule
+@{
+    ViewData["Title"] = "Запис на прийом";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+}
+<h3>@(Model.RescheduleId != null ? "Перенесення запису" : "Запис на прийом")</h3>
+@if (Model.OldStart != null)
+{
+    <div class="alert alert-info py-2">Поточний час прийому: <b>@Model.OldStart.Value.ToString("dd.MM.yyyy HH:mm")</b>. Оберіть новий час – старий звільниться автоматично.</div>
+}
+@if (Model.PatientName != null)
+{
+    <p class="text-muted mb-2">Пацієнт: <b>@Model.PatientName</b></p>
+}
+
+<div class="card p-3 mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center">
+        <div>
+            <h5 class="mb-1">@Model.Doctor.FullName</h5>
+            <span class="badge bg-info text-dark">@Model.Doctor.Specialty?.Name</span>
+            <span class="text-muted small ms-2">@Model.Doctor.Department?.Hospital?.Name, @Model.Doctor.Department?.Name, каб. @Model.Doctor.Room</span>
+        </div>
+        <form method="get" class="d-flex gap-2 mt-2 mt-md-0">
+            <input type="hidden" name="doctorId" value="@Model.Doctor.Id" />
+            @if (Model.PatientId != null) { <input type="hidden" name="patientId" value="@Model.PatientId" /> }
+            @if (Model.RescheduleId != null) { <input type="hidden" name="rescheduleId" value="@Model.RescheduleId" /> }
+            <input type="date" name="date" value="@Model.Date.ToString("yyyy-MM-dd", inv)" class="form-control"
+                   min="@DateTime.Today.ToString("yyyy-MM-dd", inv)" max="@DateTime.Today.AddDays(Schedule.MaxDaysAhead).ToString("yyyy-MM-dd", inv)" />
+            <button class="btn btn-outline-primary">Показати</button>
+        </form>
+    </div>
+</div>
+
+<h5>@Model.Date.ToString("dddd, d MMMM yyyy")</h5>
+
+@if (Model.FreeSlots.Count > 0)
+{
+    <form asp-action="Book" method="post" class="card p-3">
+        <input type="hidden" name="doctorId" value="@Model.Doctor.Id" />
+        @if (Model.PatientId != null) { <input type="hidden" name="patientId" value="@Model.PatientId" /> }
+        @if (Model.RescheduleId != null) { <input type="hidden" name="rescheduleId" value="@Model.RescheduleId" /> }
+        <p class="mb-2">Оберіть вільний час:</p>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            @foreach (var slot in Model.FreeSlots)
+            {
+                var id = "s" + slot.ToString("HHmm");
+                <input type="radio" class="btn-check" name="start" id="@id" value="@slot.ToString("yyyy-MM-ddTHH:mm:ss", inv)" required />
+                <label class="btn btn-outline-success slot-btn" for="@id">@slot.ToString("HH:mm")</label>
+            }
+        </div>
+        @if (Model.RescheduleId == null)
+        {
+            <div class="mb-3">
+                <label class="form-label">Причина звернення (необов'язково)</label>
+                <input name="reason" maxlength="300" class="form-control" placeholder="Наприклад: плановий огляд" />
+            </div>
+            <button class="btn btn-primary"><i class="bi bi-calendar-check"></i> Підтвердити запис</button>
+        }
+        else
+        {
+            <button class="btn btn-primary"><i class="bi bi-arrow-left-right"></i> Перенести на обраний час</button>
+        }
+    </form>
+}
+else
+{
+    <div class="alert alert-warning">
+        @(Model.DayMessage ?? "На цю дату вільних слотів немає.")
+    </div>
+
+    @if (Model.NearestDate != null)
+    {
+        <p>Найближча дата з вільним часом у цього лікаря:
+            <a class="btn btn-sm btn-success" asp-action="Book" asp-route-doctorId="@Model.Doctor.Id" asp-route-patientId="@Model.PatientId"
+               asp-route-rescheduleId="@Model.RescheduleId" asp-route-date="@Model.NearestDate.Value.ToString("yyyy-MM-dd", inv)">@Model.NearestDate.Value.ToString("dd.MM.yyyy (ddd)")</a>
+        </p>
+    }
+
+    @if (Model.Alternatives.Count > 0)
+    {
+        <p class="mb-1">Інші лікарі цієї спеціальності, вільні @Model.Date.ToString("dd.MM.yyyy"):</p>
+        <ul class="list-group mb-3">
+            @foreach (var alt in Model.Alternatives)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>@alt.FullName <span class="text-muted small">– @alt.Department?.Hospital?.Name</span></span>
+                    <a class="btn btn-sm btn-outline-primary" asp-action="Book" asp-route-doctorId="@alt.Id" asp-route-patientId="@Model.PatientId"
+                       asp-route-date="@Model.Date.ToString("yyyy-MM-dd", inv)">Обрати</a>
+                </li>
+            }
+        </ul>
+    }
+}

@@ -1,0 +1,64 @@
+@model List<DoctorAbsence>
+@{
+    ViewData["Title"] = "Відсутність лікарів";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+}
+<h3>Відсутність лікарів</h3>
+<p class="text-muted">Після збереження слоти лікаря в цей період закриваються, а його заплановані записи отримують статус «Потребує перенесення».</p>
+
+<form asp-action="AddAbsence" method="post" class="card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label">Лікар</label>
+            <select name="DoctorId" class="form-select" required>
+                <option value="">Оберіть…</option>
+                @foreach (Doctor d in ViewBag.Doctors)
+                {
+                    <option value="@d.Id">@d.FullName (@d.Specialty?.Name)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2"><label class="form-label">З</label>
+            <input type="date" name="DateFrom" value="@DateTime.Today.ToString("yyyy-MM-dd", inv)" class="form-control" required /></div>
+        <div class="col-md-2"><label class="form-label">По</label>
+            <input type="date" name="DateTo" value="@DateTime.Today.AddDays(6).ToString("yyyy-MM-dd", inv)" class="form-control" required /></div>
+        <div class="col-md-2"><label class="form-label">Причина</label>
+            <select name="Reason" class="form-select">
+                @foreach (string r in ViewBag.Reasons) { <option>@r</option> }
+            </select>
+        </div>
+        <div class="col-md-3"><label class="form-label">Лікар, що заміщує</label>
+            <select name="SubstituteDoctorId" class="form-select">
+                <option value="">— немає —</option>
+                @foreach (Doctor d in ViewBag.AllDoctors)
+                {
+                    <option value="@d.Id">@d.Specialty?.Name: @d.FullName (@d.Department?.Hospital?.Name, @d.WorkStart.ToString(@"hh\:mm")–@d.WorkEnd.ToString(@"hh\:mm"))</option>
+                }
+            </select>
+        </div>
+    </div>
+    <div class="row g-2 mt-1">
+        <div class="col-md-9 small text-muted">Якщо вказати лікаря, що заміщує (тієї ж спеціальності), записи автоматично передаються йому на той самий час. Записи, для яких у заміщувача час зайнятий або поза графіком, отримають статус «Потребує перенесення».</div>
+        <div class="col-md-3 d-grid"><button class="btn btn-warning"><i class="bi bi-calendar-x"></i> Зберегти</button></div>
+    </div>
+</form>
+
+<h5>Періоди відсутності</h5>
+<table class="table bg-white">
+    <thead><tr><th>Лікар</th><th>Період</th><th>Причина</th><th>Заміщує</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var a in Model)
+    {
+        bool now = a.DateFrom <= DateTime.Today && a.DateTo >= DateTime.Today;
+        <tr>
+            <td>@a.Doctor?.FullName</td>
+            <td>@a.DateFrom.ToString("dd.MM.yyyy") – @a.DateTo.ToString("dd.MM.yyyy")</td>
+            <td>@a.Reason</td>
+            <td>@(a.SubstituteDoctor?.FullName ?? "—")</td>
+            <td>@if (now) { <span class="badge bg-warning text-dark">зараз</span> }
+                else if (a.DateFrom > DateTime.Today) { <span class="badge bg-info text-dark">заплановано</span> }
+                else { <span class="badge bg-light text-muted">минуло</span> }</td>
+        </tr>
+    }
+    </tbody>
+</table>

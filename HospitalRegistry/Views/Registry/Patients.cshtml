@@ -1,0 +1,27 @@
+@model List<Patient>
+@{ ViewData["Title"] = "Пацієнти"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>Картотека пацієнтів</h3>
+    <a class="btn btn-primary" asp-action="PatientEdit"><i class="bi bi-person-plus"></i> Нова картка</a>
+</div>
+<form method="get" class="mb-3 d-flex gap-2">
+    <input name="q" value="@ViewBag.Q" class="form-control" placeholder="Пошук за ПІБ, телефоном або РНОКПП" />
+    <button class="btn btn-primary"><i class="bi bi-search"></i></button>
+</form>
+<table class="table table-hover bg-white">
+    <thead><tr><th>ПІБ</th><th>Дата народження</th><th>Телефон</th><th>РНОКПП</th><th>E-mail</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var p in Model)
+    {
+        <tr>
+            <td><a asp-action="PatientCard" asp-route-id="@p.Id">@p.FullName</a></td>
+            <td>@p.BirthDate.ToString("dd.MM.yyyy")</td>
+            <td>@p.Phone</td>
+            <td>@p.TaxId</td>
+            <td>@p.Email</td>
+            <td><a class="btn btn-sm btn-outline-primary" asp-action="PatientCard" asp-route-id="@p.Id">Картка / запис</a></td>
+        </tr>
+    }
+    </tbody>
+</table>
+@if (Model.Count == 0) { <div class="alert alert-info">Нікого не знайдено. Створіть нову картку пацієнта.</div> }

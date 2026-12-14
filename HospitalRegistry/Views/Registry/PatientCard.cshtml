@@ -1,0 +1,56 @@
+@model Patient
+@{
+    ViewData["Title"] = "Картка пацієнта";
+    List<Appointment> list = ViewBag.Appointments;
+    int noShows = ViewBag.NoShows;
+    int noShowWarning = ViewBag.NoShowWarning;
+}
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h5>@Model.FullName</h5>
+            <div class="small">
+                Дата народження: @Model.BirthDate.ToString("dd.MM.yyyy")<br />
+                Телефон: @Model.Phone<br />
+                РНОКПП: @(Model.TaxId ?? "не вказано")<br />
+                E-mail: @(Model.Email ?? "—")<br />
+                Неявок: <span class="badge @(noShows >= noShowWarning ? "bg-danger" : "bg-secondary")">@noShows</span>
+                @if (noShows >= noShowWarning) { <div class="text-danger small mt-1">Пацієнт часто не приходить на прийом.</div> }
+            </div>
+            <a class="btn btn-sm btn-outline-secondary mt-2" asp-action="PatientEdit" asp-route-id="@Model.Id">Редагувати</a>
+        </div>
+
+        <div class="card p-3 mt-3">
+            <h6>Записати на прийом</h6>
+            <form asp-controller="Appointments" asp-action="Book" method="get">
+                <input type="hidden" name="patientId" value="@Model.Id" />
+                <select name="doctorId" class="form-select mb-2" required>
+                    <option value="">Оберіть лікаря…</option>
+                    @foreach (Doctor d in ViewBag.Doctors)
+                    {
+                        <option value="@d.Id">@d.FullName – @d.Specialty?.Name</option>
+                    }
+                </select>
+                <button class="btn btn-primary w-100">Обрати час</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <h5>Записи пацієнта</h5>
+        <table class="table table-sm bg-white">
+            <thead><tr><th>Дата і час</th><th>Лікар</th><th>Статус</th><th>Примітка</th></tr></thead>
+            <tbody>
+            @foreach (var a in list)
+            {
+                <tr>
+                    <td>@a.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
+                    <td>@a.Doctor?.FullName<br /><span class="small text-muted">@a.Doctor?.Specialty?.Name, @a.Doctor?.Department?.Hospital?.Name</span></td>
+                    <td><span class="badge @Statuses.Badge(a.StatusId)">@Statuses.Name(a.StatusId)</span></td>
+                    <td class="small text-muted">@a.Note</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

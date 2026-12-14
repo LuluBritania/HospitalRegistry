@@ -1,0 +1,18 @@
+@{ ViewData["Title"] = "Резервна копія БД"; }
+<h3>Резервне копіювання бази даних</h3>
+<div class="col-lg-8">
+    <div class="card p-4">
+        <p>Створюється <b>повна резервна копія</b> бази даних засобами Microsoft SQL Server (команда <code>BACKUP DATABASE</code>) у файл <code>.bak</code>.</p>
+        <p class="mb-1">Папка резервних копій сервера:</p>
+        <p><code>@ViewBag.Folder</code></p>
+        <form asp-action="BackupCreate" method="post" onsubmit="return confirm('Створити резервну копію зараз?');">
+            <button class="btn btn-primary"><i class="bi bi-database-down"></i> Створити резервну копію</button>
+        </form>
+        <hr />
+        <p class="small text-muted mb-0">
+            <b>Відновлення</b> виконує адміністратор БД у SQL Server Management Studio:
+            ПКМ «Бази даних» → «Відновити базу даних…» → «Пристрій» → вибрати файл .bak → OK.
+            Рекомендовано створювати копію щодня наприкінці робочого дня.
+        </p>
+    </div>
+</div>

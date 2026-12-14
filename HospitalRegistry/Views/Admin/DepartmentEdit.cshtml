@@ -1,0 +1,16 @@
+@model Department
+@{ ViewData["Title"] = Model.Id == 0 ? "Нове відділення" : "Редагування відділення"; }
+<div class="col-md-6">
+    <div class="card p-4">
+        <h4>@ViewData["Title"]</h4>
+        <form asp-action="DepartmentEdit" method="post">
+            <input type="hidden" asp-for="Id" />
+            <div class="mb-2"><label asp-for="HospitalId" class="form-label"></label>
+                <select asp-for="HospitalId" class="form-select">
+                    @foreach (Hospital h in ViewBag.Hospitals) { <option value="@h.Id">@h.Name</option> }
+                </select></div>
+            <div class="mb-3"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger small"></span></div>
+            <button class="btn btn-primary">Зберегти</button> <a asp-action="Departments" class="btn btn-link">Назад</a>
+        </form>
+    </div>
+</div>

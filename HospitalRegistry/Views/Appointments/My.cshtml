@@ -1,0 +1,73 @@
+@model List<Appointment>
+@inject ScheduleService Schedule
+@{
+    ViewData["Title"] = "Мої записи";
+    var upcoming = Model.Where(a => a.StartTime >= DateTime.Now.AddHours(-1) && a.StatusId != Statuses.Done).OrderBy(a => a.StartTime).ToList();
+    var history = Model.Except(upcoming).ToList();
+    var notices = Model.Where(a => a.StartTime >= DateTime.Today && a.StatusId == Statuses.NeedsTransfer).ToList();
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>Мої записи</h3>
+    <a class="btn btn-primary" asp-controller="Home" asp-action="Doctors"><i class="bi bi-plus-circle"></i> Новий запис</a>
+</div>
+
+@foreach (var n in notices)
+{
+    <div class="alert alert-warning">
+        <i class="bi bi-bell"></i> Ваш запис до <b>@n.Doctor?.FullName</b> на @n.StartTime.ToString("dd.MM.yyyy HH:mm") потребує перенесення: @n.Note.
+        Реєстратура підбере іншого лікаря, або ви можете скасувати запис і записатися самостійно.
+    </div>
+}
+
+<h5>Майбутні</h5>
+@if (upcoming.Count == 0)
+{
+    <p class="text-muted">Немає майбутніх записів.</p>
+}
+else
+{
+    <table class="table table-hover bg-white">
+        <thead><tr><th>Дата і час</th><th>Лікар</th><th>Лікарня</th><th>Статус</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var a in upcoming)
+        {
+            <tr>
+                <td>@a.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
+                <td>@a.Doctor?.FullName<br /><span class="small text-muted">@a.Doctor?.Specialty?.Name, каб. @a.Doctor?.Room</span></td>
+                <td class="small">@a.Doctor?.Department?.Hospital?.Name</td>
+                <td><span class="badge @Statuses.Badge(a.StatusId)">@Statuses.Name(a.StatusId)</span>
+                    @if (a.Note != null) { <div class="small text-muted">@a.Note</div> }</td>
+                <td>
+                    @if (a.StatusId == Statuses.Planned && a.StartTime - DateTime.Now >= TimeSpan.FromHours(Schedule.CancelHoursLimit))
+                    {
+                        <a class="btn btn-sm btn-outline-primary mb-1" asp-action="Book" asp-route-doctorId="@a.DoctorId" asp-route-rescheduleId="@a.Id"
+                           asp-route-date="@a.StartTime.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">Перенести</a>
+                    }
+                    @if (a.StatusId == Statuses.Planned || a.StatusId == Statuses.NeedsTransfer)
+                    {
+                        <form asp-action="Cancel" asp-route-id="@a.Id" method="post" class="d-inline" onsubmit="return confirm('Скасувати запис?');">
+                            <button class="btn btn-sm btn-outline-danger mb-1">Скасувати</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+<h5 class="mt-4">Історія</h5>
+<table class="table table-sm bg-white">
+    <thead><tr><th>Дата і час</th><th>Лікар</th><th>Статус</th><th>Примітка</th></tr></thead>
+    <tbody>
+    @foreach (var a in history)
+    {
+        <tr>
+            <td>@a.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
+            <td>@a.Doctor?.FullName <span class="small text-muted">(@a.Doctor?.Specialty?.Name)</span></td>
+            <td><span class="badge @Statuses.Badge(a.StatusId)">@Statuses.Name(a.StatusId)</span></td>
+            <td class="small text-muted">@a.Note</td>
+        </tr>
+    }
+    </tbody>
+</table>

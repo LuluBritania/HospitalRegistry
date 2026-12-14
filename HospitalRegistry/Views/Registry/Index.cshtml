@@ -1,0 +1,94 @@
+@model List<Appointment>
+@{
+    ViewData["Title"] = "Записи на день";
+    DateTime day = ViewBag.Date;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+    <h3>Записи – @ViewBag.Hospital</h3>
+    <a class="btn btn-primary" asp-action="Patients"><i class="bi bi-person-plus"></i> Записати пацієнта</a>
+</div>
+
+@if (ViewBag.NeedTransfer > 0)
+{
+    <div class="alert alert-warning">
+        <i class="bi bi-arrow-left-right"></i> @ViewBag.NeedTransfer запис(ів) потребують перенесення.
+        <a asp-action="Transfers" class="alert-link">Перейти до перенесення</a>
+    </div>
+}
+
+<form method="get" class="card p-3 mb-3">
+    <div class="row g-2">
+        <div class="col-md-3">
+            <div class="input-group">
+                <a class="btn btn-outline-secondary" asp-action="Index" asp-route-date="@day.AddDays(-1).ToString("yyyy-MM-dd", inv)">‹</a>
+                <input type="date" name="date" value="@day.ToString("yyyy-MM-dd", inv)" class="form-control" />
+                <a class="btn btn-outline-secondary" asp-action="Index" asp-route-date="@day.AddDays(1).ToString("yyyy-MM-dd", inv)">›</a>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <select name="doctorId" class="form-select">
+                <option value="">Усі лікарі</option>
+                @foreach (Doctor d in ViewBag.Doctors)
+                {
+                    <option value="@d.Id" selected="@(d.Id == (int?)ViewBag.DoctorId)">@d.FullName (@d.Specialty?.Name)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select name="statusId" class="form-select">
+                <option value="">Усі статуси</option>
+                @for (byte s = 1; s <= 5; s++)
+                {
+                    <option value="@s" selected="@(s == (byte?)ViewBag.StatusId)">@Statuses.Name(s)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2 d-grid"><button class="btn btn-primary">Показати</button></div>
+    </div>
+</form>
+
+<h5>@day.ToString("dddd, d MMMM yyyy") – @Model.Count запис(ів)</h5>
+<table class="table table-hover bg-white">
+    <thead><tr><th>Час</th><th>Лікар</th><th>Пацієнт</th><th>Причина</th><th>Статус</th><th>Дії</th></tr></thead>
+    <tbody>
+    @foreach (var a in Model)
+    {
+        <tr>
+            <td>@a.StartTime.ToString("HH:mm")</td>
+            <td>@a.Doctor?.FullName<br /><span class="small text-muted">@a.Doctor?.Specialty?.Name</span></td>
+            <td><a asp-action="PatientCard" asp-route-id="@a.PatientId">@a.Patient?.FullName</a><br /><span class="small text-muted">@a.Patient?.Phone</span></td>
+            <td class="small">@a.Reason</td>
+            <td><span class="badge @Statuses.Badge(a.StatusId)">@Statuses.Name(a.StatusId)</span>
+                @if (a.Note != null) { <div class="small text-muted">@a.Note</div> }</td>
+            <td>
+                @if (a.StatusId == Statuses.Planned)
+                {
+                    <form asp-action="SetStatus" method="post" class="d-inline">
+                        <input type="hidden" name="id" value="@a.Id" /><input type="hidden" name="date" value="@day.ToString("yyyy-MM-dd", inv)" />
+                        @if (a.StartTime <= DateTime.Now)
+                        {
+                            <button name="statusId" value="@Statuses.Done" class="btn btn-sm btn-success" title="Виконано"><i class="bi bi-check-lg"></i></button>
+                            <button name="statusId" value="@Statuses.NoShow" class="btn btn-sm btn-danger" title="Неявка"><i class="bi bi-person-x"></i></button>
+                        }
+                        <button name="statusId" value="@Statuses.Cancelled" class="btn btn-sm btn-outline-secondary" title="Скасувати"
+                                onclick="return confirm('Скасувати запис?');"><i class="bi bi-x-lg"></i></button>
+                    </form>
+                    @if (a.StartTime > DateTime.Now)
+                    {
+                        <a class="btn btn-sm btn-outline-primary" title="Перенести на інший час" asp-controller="Appointments" asp-action="Book"
+                           asp-route-doctorId="@a.DoctorId" asp-route-rescheduleId="@a.Id" asp-route-date="@day.ToString("yyyy-MM-dd", inv)"><i class="bi bi-arrow-left-right"></i></a>
+                    }
+                }
+                else if (a.StatusId == Statuses.Done || a.StatusId == Statuses.NoShow || a.StatusId == Statuses.Cancelled)
+                {
+                    <form asp-action="SetStatus" method="post" class="d-inline" onsubmit="return confirm('Повернути запис у статус «Заплановано»?');">
+                        <input type="hidden" name="id" value="@a.Id" /><input type="hidden" name="date" value="@day.ToString("yyyy-MM-dd", inv)" />
+                        <button name="statusId" value="@Statuses.Planned" class="btn btn-sm btn-outline-secondary" title="Скасувати дію – повернути «Заплановано»"><i class="bi bi-arrow-counterclockwise"></i></button>
+                    </form>
+                }
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

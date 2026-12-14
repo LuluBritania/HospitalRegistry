@@ -1,0 +1,58 @@
+@model List<Appointment>
+@{
+    ViewData["Title"] = "Мій розклад";
+    Doctor doctor = ViewBag.Doctor;
+    DateTime day = ViewBag.Date;
+    DoctorAbsence? absence = ViewBag.Absence;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+}
+<h3>Мій розклад</h3>
+<p class="text-muted">@doctor.FullName · @doctor.Specialty?.Name · @doctor.Department?.Hospital?.Name, каб. @doctor.Room ·
+    Пн–Пт @doctor.WorkStart.ToString(@"hh\:mm")–@doctor.WorkEnd.ToString(@"hh\:mm")</p>
+
+<div class="d-flex gap-2 mb-3" style="max-width:420px">
+    <a class="btn btn-outline-secondary" asp-action="Schedule" asp-route-date="@day.AddDays(-1).ToString("yyyy-MM-dd", inv)">‹</a>
+    <form method="get" class="d-flex gap-2 flex-grow-1">
+        <input type="date" name="date" value="@day.ToString("yyyy-MM-dd", inv)" class="form-control" />
+        <button class="btn btn-primary">Показати</button>
+    </form>
+    <a class="btn btn-outline-secondary" asp-action="Schedule" asp-route-date="@day.AddDays(1).ToString("yyyy-MM-dd", inv)">›</a>
+</div>
+
+<h5>@day.ToString("dddd, d MMMM yyyy")</h5>
+@if (absence != null)
+{
+    <div class="alert alert-warning">У цей день ви відсутні: @absence.Reason (@absence.DateFrom.ToString("dd.MM") – @absence.DateTo.ToString("dd.MM")).
+        @if (absence.SubstituteDoctor != null) { <span>Вас заміщує: <b>@absence.SubstituteDoctor.FullName</b>.</span> }</div>
+}
+@if (Model.Count == 0)
+{
+    <p class="text-muted">Записів немає.</p>
+}
+else
+{
+    <table class="table table-hover bg-white">
+        <thead><tr><th>Час</th><th>Пацієнт</th><th>Вік</th><th>Причина звернення</th><th>Статус</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var a in Model)
+        {
+            var age = DateTime.Today.Year - a.Patient!.BirthDate.Year - (DateTime.Today.DayOfYear < a.Patient.BirthDate.DayOfYear ? 1 : 0);
+            <tr>
+                <td>@a.StartTime.ToString("HH:mm")</td>
+                <td>@a.Patient.FullName<br /><span class="small text-muted">@a.Patient.Phone</span></td>
+                <td>@age</td>
+                <td>@a.Reason</td>
+                <td><span class="badge @Statuses.Badge(a.StatusId)">@Statuses.Name(a.StatusId)</span></td>
+                <td>
+                    @if (a.StatusId == Statuses.Planned && a.StartTime <= DateTime.Now)
+                    {
+                        <form asp-action="MarkDone" asp-route-id="@a.Id" method="post">
+                            <button class="btn btn-sm btn-success"><i class="bi bi-check-lg"></i> Прийом проведено</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

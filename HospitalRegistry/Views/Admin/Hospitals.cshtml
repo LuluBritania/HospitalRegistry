@@ -1,0 +1,23 @@
+@model List<Hospital>
+@{ ViewData["Title"] = "Лікарні"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>Лікарні</h3>
+    <a class="btn btn-primary" asp-action="HospitalEdit"><i class="bi bi-plus-circle"></i> Додати</a>
+</div>
+<table class="table table-hover bg-white">
+    <thead><tr><th>Назва</th><th>Район</th><th>Адреса</th><th>Телефон</th><th>Відділень</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var h in Model)
+    {
+        <tr>
+            <td>@h.Name</td><td>@h.District</td><td>@h.Address</td><td>@h.Phone</td><td>@h.Departments.Count</td>
+            <td class="text-nowrap">
+                <a class="btn btn-sm btn-outline-primary" asp-action="HospitalEdit" asp-route-id="@h.Id"><i class="bi bi-pencil"></i></a>
+                <form asp-action="HospitalDelete" asp-route-id="@h.Id" method="post" class="d-inline" onsubmit="return confirm('Видалити лікарню?');">
+                    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </form>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

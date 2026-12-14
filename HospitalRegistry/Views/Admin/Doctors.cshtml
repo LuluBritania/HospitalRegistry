@@ -1,0 +1,47 @@
+@model List<Doctor>
+@{ ViewData["Title"] = "Лікарі"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>Лікарі</h3>
+    <a class="btn btn-primary" asp-action="DoctorEdit"><i class="bi bi-plus-circle"></i> Додати лікаря</a>
+</div>
+<form method="get" class="d-flex gap-2 mb-3" style="max-width:500px">
+    <select name="hospitalId" class="form-select">
+        <option value="">Усі лікарні</option>
+        @foreach (Hospital h in ViewBag.Hospitals)
+        {
+            <option value="@h.Id" selected="@(h.Id == (int?)ViewBag.HospitalId)">@h.Name</option>
+        }
+    </select>
+    <button class="btn btn-primary">Фільтр</button>
+</form>
+<table class="table table-hover bg-white">
+    <thead><tr><th>ПІБ</th><th>Спеціальність</th><th>Лікарня / відділення</th><th>Графік</th><th>Стан</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var d in Model)
+    {
+        <tr class="@(d.IsActive ? "" : "text-muted")">
+            <td>@d.FullName</td>
+            <td>@d.Specialty?.Name</td>
+            <td class="small">@d.Department?.Hospital?.Name<br />@d.Department?.Name, каб. @d.Room</td>
+            <td class="small">@d.WorkStart.ToString(@"hh\:mm")–@d.WorkEnd.ToString(@"hh\:mm"), @d.SlotMinutes хв</td>
+            <td>@if (d.IsActive) { <span class="badge bg-success">працює</span> } else { <span class="badge bg-secondary">звільнений</span> }</td>
+            <td class="text-nowrap">
+                <a class="btn btn-sm btn-outline-primary" asp-action="DoctorEdit" asp-route-id="@d.Id"><i class="bi bi-pencil"></i></a>
+                @if (d.IsActive)
+                {
+                    <form asp-action="DoctorDeactivate" asp-route-id="@d.Id" method="post" class="d-inline"
+                          onsubmit="return confirm('Деактивувати лікаря? Його майбутні записи потребуватимуть перенесення.');">
+                        <button class="btn btn-sm btn-outline-danger" title="Звільнити"><i class="bi bi-person-dash"></i></button>
+                    </form>
+                }
+                else
+                {
+                    <form asp-action="DoctorActivate" asp-route-id="@d.Id" method="post" class="d-inline">
+                        <button class="btn btn-sm btn-outline-success" title="Активувати"><i class="bi bi-person-check"></i></button>
+                    </form>
+                }
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

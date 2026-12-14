@@ -1,0 +1,38 @@
+@model TransferVm
+@{
+    ViewData["Title"] = "Перенесення запису";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var a = Model.Appointment;
+}
+<h3>Перенесення запису</h3>
+<div class="card p-3 mb-3">
+    Пацієнт: <b>@a.Patient?.FullName</b> (@a.Patient?.Phone)<br />
+    Був записаний до: <b>@a.Doctor?.FullName</b> (@a.Doctor?.Specialty?.Name) на @a.StartTime.ToString("dd.MM.yyyy HH:mm")<br />
+    <span class="text-muted small">@a.Note</span>
+</div>
+
+<form method="get" class="d-flex gap-2 mb-3" style="max-width:420px">
+    <input type="hidden" name="id" value="@a.Id" />
+    <input type="date" name="date" value="@Model.Date.ToString("yyyy-MM-dd", inv)" min="@DateTime.Today.ToString("yyyy-MM-dd", inv)" class="form-control" />
+    <button class="btn btn-outline-primary">Показати</button>
+</form>
+
+<h5>Вільні лікарі «@a.Doctor?.Specialty?.Name» на @Model.Date.ToString("dd.MM.yyyy (dddd)")</h5>
+@if (Model.Options.Count == 0)
+{
+    <div class="alert alert-warning">На цю дату немає вільних лікарів цієї спеціальності. Оберіть іншу дату або скасуйте запис.</div>
+}
+@foreach (var option in Model.Options)
+{
+    <form asp-action="Transfer" method="post" class="card p-3 mb-2">
+        <input type="hidden" name="id" value="@a.Id" />
+        <input type="hidden" name="doctorId" value="@option.Doctor.Id" />
+        <div class="mb-2"><b>@option.Doctor.FullName</b> <span class="small text-muted">– @option.Doctor.Department?.Hospital?.Name, @option.Doctor.Department?.Name, каб. @option.Doctor.Room</span></div>
+        <div class="d-flex flex-wrap gap-2">
+            @foreach (var slot in option.Slots)
+            {
+                <button name="start" value="@slot.ToString("yyyy-MM-ddTHH:mm:ss", inv)" class="btn btn-sm btn-outline-success slot-btn">@slot.ToString("HH:mm")</button>
+            }
+        </div>
+    </form>
+}

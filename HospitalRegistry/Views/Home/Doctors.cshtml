@@ -1,0 +1,72 @@
+@model List<Doctor>
+@{ ViewData["Title"] = "Лікарі"; }
+<h3 class="mb-3">Лікарі муніципальних лікарень</h3>
+
+<form method="get" class="card p-3 mb-3">
+    <div class="row g-2">
+        <div class="col-md-3">
+            <select name="district" class="form-select">
+                <option value="">Усі райони</option>
+                @foreach (string d in ViewBag.Districts)
+                {
+                    <option value="@d" selected="@(d == (string?)ViewBag.District)">@d</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select name="hospitalId" class="form-select">
+                <option value="">Усі лікарні</option>
+                @foreach (Hospital h in ViewBag.HospitalList)
+                {
+                    <option value="@h.Id" selected="@(h.Id == (int?)ViewBag.HospitalId)">@h.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select name="specialtyId" class="form-select">
+                <option value="">Усі спеціальності</option>
+                @foreach (Specialty s in ViewBag.SpecialtyList)
+                {
+                    <option value="@s.Id" selected="@(s.Id == (int?)ViewBag.SpecialtyId)">@s.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2"><input name="q" value="@ViewBag.Q" class="form-control" placeholder="ПІБ лікаря" /></div>
+        <div class="col-md-1 d-grid"><button class="btn btn-primary"><i class="bi bi-funnel"></i></button></div>
+    </div>
+</form>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">За обраними фільтрами лікарів не знайдено.</div>
+}
+
+<div class="row g-3">
+    @foreach (var d in Model)
+    {
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h6 class="card-title mb-1">@d.FullName</h6>
+                    <span class="badge bg-info text-dark mb-2">@d.Specialty?.Name</span>
+                    <div class="small text-muted">
+                        <i class="bi bi-building"></i> @d.Department?.Hospital?.Name<br />
+                        <i class="bi bi-geo-alt"></i> @d.Department?.Hospital?.District р-н, @d.Department?.Hospital?.Address<br />
+                        <i class="bi bi-door-open"></i> @d.Department?.Name, каб. @d.Room<br />
+                        <i class="bi bi-clock"></i> Пн–Пт @d.WorkStart.ToString(@"hh\:mm")–@d.WorkEnd.ToString(@"hh\:mm"), прийом @d.SlotMinutes хв
+                    </div>
+                </div>
+                <div class="card-footer bg-white border-0">
+                    @if (User.IsInRole(Roles.Patient))
+                    {
+                        <a class="btn btn-primary btn-sm w-100" asp-controller="Appointments" asp-action="Book" asp-route-doctorId="@d.Id">Записатися</a>
+                    }
+                    else if (User.Identity?.IsAuthenticated != true)
+                    {
+                        <a class="btn btn-outline-primary btn-sm w-100" asp-controller="Account" asp-action="Login">Увійдіть, щоб записатися</a>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

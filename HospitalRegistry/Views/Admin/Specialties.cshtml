@@ -1,0 +1,20 @@
+@model List<Specialty>
+@{ ViewData["Title"] = "Спеціальності"; }
+<h3>Спеціальності</h3>
+<form asp-action="SpecialtyAdd" method="post" class="d-flex gap-2 mb-3" style="max-width:500px">
+    <input name="name" class="form-control" placeholder="Нова спеціальність" maxlength="100" />
+    <button class="btn btn-primary">Додати</button>
+</form>
+<table class="table bg-white" style="max-width:600px">
+    <thead><tr><th>Спеціальність</th><th>Лікарів</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var s in Model)
+    {
+        <tr>
+            <td>@s.Name</td><td>@s.Doctors.Count</td>
+            <td><form asp-action="SpecialtyDelete" asp-route-id="@s.Id" method="post" onsubmit="return confirm('Видалити?');">
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form></td>
+        </tr>
+    }
+    </tbody>
+</table>

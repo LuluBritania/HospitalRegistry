@@ -1,0 +1,40 @@
+@model LoginVm
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
+@{ ViewData["Title"] = "Вхід"; }
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card p-4">
+            <h4 class="mb-3">Вхід у систему</h4>
+            <form asp-action="Login" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div class="mb-3">
+                    <label asp-for="Login" class="form-label"></label>
+                    <input asp-for="Login" class="form-control" autofocus />
+                    <span asp-validation-for="Login" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label"></label>
+                    <input asp-for="Password" class="form-control" />
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+                <button class="btn btn-primary w-100">Увійти</button>
+            </form>
+            <div class="mt-3 small">Немає облікового запису? <a asp-action="Register">Зареєструйтеся</a>.<br />
+                Забули пароль? Зверніться до реєстратури – адміністратор встановить тимчасовий пароль.</div>
+        </div>
+        @* Підказка з тестовими обліковими записами – лише в режимі розробки (Development) *@
+        @if (Env.IsDevelopment())
+        {
+            <div class="card p-3 mt-3 small">
+                <div class="fw-semibold mb-2"><i class="bi bi-info-circle"></i> Тестові облікові записи (режим розробки)</div>
+                <table class="table table-sm mb-0">
+                    <tr><td>Адміністратор</td><td><code>admin</code></td><td><code>admin123</code></td></tr>
+                    <tr><td>Реєстратори</td><td><code>reg1</code>, <code>reg2</code>, <code>reg3</code></td><td><code>reg123</code></td></tr>
+                    <tr><td>Лікарі</td><td><code>doc1</code> … <code>doc15</code></td><td><code>doc123</code></td></tr>
+                    <tr><td>Пацієнти</td><td><code>patient1</code> … <code>patient5</code></td><td><code>pat123</code></td></tr>
+                </table>
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,15 @@
+@model Hospital
+@{ ViewData["Title"] = Model.Id == 0 ? "Нова лікарня" : "Редагування лікарні"; }
+<div class="col-md-6">
+    <div class="card p-4">
+        <h4>@ViewData["Title"]</h4>
+        <form asp-action="HospitalEdit" method="post">
+            <input type="hidden" asp-for="Id" />
+            <div class="mb-2"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger small"></span></div>
+            <div class="mb-2"><label asp-for="District" class="form-label"></label><input asp-for="District" class="form-control" /><span asp-validation-for="District" class="text-danger small"></span></div>
+            <div class="mb-2"><label asp-for="Address" class="form-label"></label><input asp-for="Address" class="form-control" /><span asp-validation-for="Address" class="text-danger small"></span></div>
+            <div class="mb-3"><label asp-for="Phone" class="form-label"></label><input asp-for="Phone" class="form-control" /><span asp-validation-for="Phone" class="text-danger small"></span></div>
+            <button class="btn btn-primary">Зберегти</button> <a asp-action="Hospitals" class="btn btn-link">Назад</a>
+        </form>
+    </div>
+</div>

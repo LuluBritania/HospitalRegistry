@@ -1,0 +1,25 @@
+@model Patient
+@{ ViewData["Title"] = Model.Id == 0 ? "Нова картка" : "Редагування картки"; }
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h4>@ViewData["Title"]</h4>
+            <form asp-action="PatientEdit" method="post">
+                <input type="hidden" asp-for="Id" />
+                <div class="mb-2"><label asp-for="FullName" class="form-label"></label>
+                    <input asp-for="FullName" class="form-control" /><span asp-validation-for="FullName" class="text-danger small"></span></div>
+                <div class="mb-2"><label asp-for="BirthDate" class="form-label"></label>
+                    <input asp-for="BirthDate" type="date" class="form-control" /><span asp-validation-for="BirthDate" class="text-danger small"></span></div>
+                <div class="mb-2"><label asp-for="Phone" class="form-label"></label>
+                    <input asp-for="Phone" class="form-control" /><span asp-validation-for="Phone" class="text-danger small"></span></div>
+                <div class="mb-2"><label asp-for="TaxId" class="form-label"></label>
+                    <input asp-for="TaxId" class="form-control" maxlength="10" inputmode="numeric" placeholder="10 цифр (необов'язково)" /><span asp-validation-for="TaxId" class="text-danger small"></span></div>
+                <div class="mb-3"><label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" /><span asp-validation-for="Email" class="text-danger small"></span></div>
+                <p class="small text-muted">Картка створюється без облікового запису: пацієнт записується через реєстратуру (наприклад, телефоном).</p>
+                <button class="btn btn-primary">Зберегти</button>
+                <a asp-action="Patients" class="btn btn-link">Скасувати</a>
+            </form>
+        </div>
+    </div>
+</div>

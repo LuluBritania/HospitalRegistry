@@ -1,0 +1,8 @@
+body { background: #f4f7fb; }
+.navbar-brand { font-weight: 600; }
+.card { border: none; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.slot-btn { min-width: 76px; }
+.stat-number { font-size: 2rem; font-weight: 700; }
+.table td, .table th { vertical-align: middle; }
+.load-bar { height: 8px; }
+footer { color: #888; font-size: .85rem; }

@@ -1,0 +1,106 @@
+@model DashboardVm
+@{
+    ViewData["Title"] = "Дашборд завантаженості";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    // «Міська клінічна лікарня №1» → «МКЛ №1»
+    string ShortName(string name)
+    {
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var letters = string.Concat(words.Where(w => !w.StartsWith("№")).Select(w => char.ToUpper(w[0])));
+        var number = words.FirstOrDefault(w => w.StartsWith("№"));
+        return number == null ? letters : letters + " " + number;
+    }
+    string Color(double p) => p > Model.Overloaded ? "bg-danger" : p < Model.Underloaded ? "bg-secondary" : "bg-success";
+    var overloaded = Model.Doctors.Where(d => d.Percent > Model.Overloaded).ToList();
+    var underloaded = Model.Doctors.Where(d => d.Percent < Model.Underloaded && d.Slots > 0).ToList();
+    int totalSlots = Model.Doctors.Sum(d => d.Slots), totalBooked = Model.Doctors.Sum(d => d.Booked);
+    double totalPercent = totalSlots == 0 ? 0 : Math.Round(100.0 * totalBooked / totalSlots, 1);
+}
+<h3>Моніторинг завантаженості</h3>
+
+<form method="get" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label">З</label><input type="date" name="from" value="@Model.From.ToString("yyyy-MM-dd", inv)" class="form-control" /></div>
+        <div class="col-md-3"><label class="form-label">По</label><input type="date" name="to" value="@Model.To.ToString("yyyy-MM-dd", inv)" class="form-control" /></div>
+        <div class="col-md-4"><label class="form-label">Лікарня</label>
+            <select name="hospitalId" class="form-select">
+                <option value="">Усі лікарні</option>
+                @foreach (var h in Model.Hospitals) { <option value="@h.Id" selected="@(h.Id == Model.HospitalId)">@h.Name</option> }
+            </select></div>
+        <div class="col-md-2 d-grid"><button class="btn btn-primary">Показати</button></div>
+    </div>
+</form>
+
+<div class="row g-3 mb-3 text-center">
+    <div class="col-md-3"><div class="card p-3"><div class="stat-number">@totalPercent%</div>середня завантаженість</div></div>
+    <div class="col-md-3"><div class="card p-3"><div class="stat-number">@totalBooked <span class="fs-6 text-muted">/ @totalSlots</span></div>зайнято слотів</div></div>
+    <div class="col-md-3"><div class="card p-3"><div class="stat-number text-danger">@overloaded.Count</div>перевантажених (&gt; @Model.Overloaded%)</div></div>
+    <div class="col-md-3"><div class="card p-3"><div class="stat-number text-secondary">@underloaded.Count</div>недовантажених (&lt; @Model.Underloaded%)</div></div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-5"><div class="card p-3 h-100"><h6>Завантаженість лікарень, %</h6><canvas id="hospitalChart"></canvas></div></div>
+    <div class="col-lg-7"><div class="card p-3 h-100"><h6>Завантаженість лікарів, %</h6><canvas id="doctorChart"></canvas></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="card p-3 h-100">
+            <h6 class="text-danger"><i class="bi bi-exclamation-triangle"></i> Перевантажені лікарі</h6>
+            @if (overloaded.Count == 0) { <span class="text-muted small">Немає</span> }
+            <ul class="list-unstyled small mb-0">
+                @foreach (var d in overloaded) { <li>@d.Doctor (@d.Specialty, @d.Hospital) – <b>@d.Percent%</b></li> }
+            </ul>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-3 h-100">
+            <h6 class="text-warning"><i class="bi bi-person-dash"></i> Відсутні сьогодні</h6>
+            @if (Model.AbsentToday.Count == 0) { <span class="text-muted small">Усі лікарі на місці</span> }
+            <ul class="list-unstyled small mb-0">
+                @foreach (var a in Model.AbsentToday)
+                {
+                    <li>@a.Doctor?.FullName (@a.Doctor?.Department?.Hospital?.Name) – @a.Reason до @a.DateTo.ToString("dd.MM")</li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>
+
+<h5>За відділеннями</h5>
+<table class="table table-sm bg-white mb-4">
+    <thead><tr><th>Лікарня</th><th>Відділення</th><th>Зайнято / слотів</th><th style="width:35%">Завантаженість</th></tr></thead>
+    <tbody>
+    @foreach (var r in Model.ByDepartment)
+    {
+        <tr><td>@r.Hospital</td><td>@r.Department</td><td>@r.Booked / @r.Slots</td>
+            <td><div class="progress load-bar"><div class="progress-bar @Color(r.Percent)" style="width:@Math.Min(r.Percent, 100).ToString(inv)%"></div></div><span class="small">@r.Percent%</span></td></tr>
+    }
+    </tbody>
+</table>
+
+<h5>За лікарями</h5>
+<table class="table table-sm table-hover bg-white">
+    <thead><tr><th>Лікар</th><th>Спеціальність</th><th>Лікарня</th><th>Днів відсутності</th><th>Зайнято / слотів</th><th style="width:25%">Завантаженість</th></tr></thead>
+    <tbody>
+    @foreach (var r in Model.Doctors)
+    {
+        <tr><td>@r.Doctor</td><td>@r.Specialty</td><td class="small">@r.Hospital</td><td>@(r.AbsentDays > 0 ? r.AbsentDays.ToString() : "")</td><td>@r.Booked / @r.Slots</td>
+            <td><div class="progress load-bar"><div class="progress-bar @Color(r.Percent)" style="width:@Math.Min(r.Percent, 100).ToString(inv)%"></div></div><span class="small">@r.Percent%</span></td></tr>
+    }
+    </tbody>
+</table>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        function color(p) { return p > @Model.Overloaded.ToString(inv) ? '#dc3545' : p < @Model.Underloaded.ToString(inv) ? '#adb5bd' : '#198754'; }
+        const hLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ByHospital.Select(r => ShortName(r.Hospital))));
+        const hData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ByHospital.Select(r => r.Percent)));
+        const dLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Doctors.Select(r => r.Doctor.Split(' ')[0] + " " + r.Doctor.Split(' ').Skip(1).Select(x => x.Substring(0, 1) + ".").Aggregate("", (s, x) => s + x))));
+        const dData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Doctors.Select(r => r.Percent)));
+        const opts = { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 100 } } };
+        new Chart(document.getElementById('hospitalChart'), { type: 'bar', data: { labels: hLabels, datasets: [{ data: hData, backgroundColor: hData.map(color) }] }, options: opts });
+        new Chart(document.getElementById('doctorChart'), { type: 'bar', data: { labels: dLabels, datasets: [{ data: dData, backgroundColor: dData.map(color) }] }, options: opts });
+    </script>
+}
