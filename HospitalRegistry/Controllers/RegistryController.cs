@@ -249,7 +249,8 @@ public class RegistryController : Controller
         var a = _db.Appointments
             .Include(x => x.Patient)
             .Include(x => x.Doctor!).ThenInclude(d => d.Specialty)
-            .FirstOrDefault(x => x.Id == id && x.StatusId == Statuses.NeedsTransfer);
+            .FirstOrDefault(x => x.Id == id && x.StatusId == Statuses.NeedsTransfer
+                                 && x.Doctor!.Department!.HospitalId == HospitalId);
         if (a == null) return RedirectToAction(nameof(Transfers));
 
         // за замовчуванням – той самий день, якщо він ще не минув
@@ -274,7 +275,9 @@ public class RegistryController : Controller
     [HttpPost]
     public IActionResult Transfer(int id, int doctorId, DateTime start)
     {
-        var a = _db.Appointments.FirstOrDefault(x => x.Id == id && x.StatusId == Statuses.NeedsTransfer);
+        // реєстратор переносить лише записи своєї лікарні
+        var a = _db.Appointments.FirstOrDefault(x => x.Id == id && x.StatusId == Statuses.NeedsTransfer
+                                                     && x.Doctor!.Department!.HospitalId == HospitalId);
         if (a == null) return RedirectToAction(nameof(Transfers));
 
         var error = _schedule.Transfer(a, doctorId, start);
@@ -290,7 +293,8 @@ public class RegistryController : Controller
     [HttpPost]
     public IActionResult CancelTransfer(int id)
     {
-        var a = _db.Appointments.FirstOrDefault(x => x.Id == id && x.StatusId == Statuses.NeedsTransfer);
+        var a = _db.Appointments.FirstOrDefault(x => x.Id == id && x.StatusId == Statuses.NeedsTransfer
+                                                     && x.Doctor!.Department!.HospitalId == HospitalId);
         if (a != null)
         {
             a.StatusId = Statuses.Cancelled;
