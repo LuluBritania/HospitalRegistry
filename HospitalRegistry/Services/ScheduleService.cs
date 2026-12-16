@@ -224,7 +224,8 @@ public class ScheduleService
     /// <summary>
     /// Реєструє відсутність лікаря. Якщо вказано лікаря, що заміщує, – його записи
     /// в цьому періоді автоматично передаються заміщувачу на той самий час
-    /// (якщо цей час є в графіку заміщувача і вільний). Решта записів отримують
+    /// (якщо цей час є в графіку заміщувача і вільний, а пацієнт ще не має запису
+    /// до заміщувача на цей день). Решта записів отримують
     /// статус «Потребує перенесення».
     /// Коди помилок: -1 дати, -2 перетин з іншою відсутністю, -3 невідповідний заміщувач.
     /// </summary>
@@ -267,16 +268,26 @@ public class ScheduleService
                         && Statuses.Active.Contains(a.StatusId))
             .Select(a => a.StartTime).ToList();
 
+        // Дні, на які пацієнт уже має запланований запис до заміщувача
+        // (правило: один запис до того самого лікаря на день)
+        var patientDays = substitute == null ? new HashSet<(int, DateTime)>() : _db.Appointments
+            .Where(a => a.DoctorId == substitute.Id && a.StartTime >= from && a.StartTime < to
+                        && a.StatusId == Statuses.Planned)
+            .Select(a => new { a.PatientId, a.StartTime }).ToList()
+            .Select(a => (a.PatientId, a.StartTime.Date)).ToHashSet();
+
         foreach (var a in affected)
         {
             bool canSubstitute = substitute != null
                                  && AllSlots(substitute, a.StartTime).Contains(a.StartTime)
-                                 && !substituteBusy.Contains(a.StartTime);
+                                 && !substituteBusy.Contains(a.StartTime)
+                                 && !patientDays.Contains((a.PatientId, a.StartTime.Date));
             if (canSubstitute)
             {
                 a.DoctorId = substitute!.Id;
                 a.Note = $"Прийом веде {substitute.FullName} замість {doctor.FullName} ({absence.Reason.ToLower()})";
                 substituteBusy.Add(a.StartTime);
+                patientDays.Add((a.PatientId, a.StartTime.Date));
                 substituted++;
             }
             else
